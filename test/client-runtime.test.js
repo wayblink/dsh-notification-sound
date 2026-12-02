@@ -35,7 +35,7 @@ function append(...entries) {
   return { kind: 'append', entries }
 }
 
-async function harness({ AudioConstructor = MockAudio, formSnapshot, reentrantRetain = false, emptyMainBaseline = false, readyPromise } = {}) {
+async function harness({ AudioConstructor = MockAudio, formSnapshot, reentrantRetain = false, emptyMainBaseline = false, readyPromise, bindingThrowsUntilReady = false } = {}) {
   MockAudio.instances = []
   let definition
   const window = {
@@ -114,7 +114,10 @@ async function harness({ AudioConstructor = MockAudio, formSnapshot, reentrantRe
     retain(id) {
       retainCalls += 1
       const reference = {
-        binding: bindings[id],
+        get binding() {
+          if (bindingThrowsUntilReady) throw new Error('generation not ready')
+          return bindings[id]
+        },
         ready: readyPromise ?? Promise.resolve(bindings[id]),
         release() { released.push(id) },
       }
@@ -232,6 +235,15 @@ test('client runtime respects mute and waits for settings readiness', async () =
 
   app.setEnabled(true)
   app.bindings.main.emit(append(assistant(4, 8), turnEnd(4, 'completed', 9)))
+  assert.equal(totalPlays(), 1)
+  app.dispose()
+})
+
+test('client runtime attaches through ready when the binding is not readable yet', async () => {
+  const app = await harness({ bindingThrowsUntilReady: true })
+  assert.equal(app.retainCalls, 1)
+  app.bindings.main.emit(append(assistant(2, 3), turnEnd(2, 'completed', 4)))
+  await new Promise(resolve => setImmediate(resolve))
   assert.equal(totalPlays(), 1)
   app.dispose()
 })

@@ -41,6 +41,10 @@ window.__ModuleLoader__.load({
         muted: "已静音",
         saveFailed: "保存失败，请重试。",
         playbackBlocked: "浏览器暂时阻止了播放，请先与页面交互一次。",
+        "status.idle": "最近触发：还没有收到结束事件",
+        "status.completed": "最近触发：完成 {time}",
+        "status.issue": "最近触发：报错或取消 {time}",
+        "status.skipped": "最近触发：收到结束事件但按规则跳过 {time}",
         "sound.cow-mooing": "牛叫",
         "sound.horse-neigh-3": "马嘶",
         "sound.rooster": "鸡鸣",
@@ -63,6 +67,10 @@ window.__ModuleLoader__.load({
         muted: "Muted",
         saveFailed: "Could not save the preference. Please try again.",
         playbackBlocked: "The browser blocked playback. Interact with the page once and try again.",
+        "status.idle": "Last trigger: no turn end seen yet",
+        "status.completed": "Last trigger: completed {time}",
+        "status.issue": "Last trigger: failed or cancelled {time}",
+        "status.skipped": "Last trigger: turn end seen but skipped {time}",
         "sound.cow-mooing": "Cow mooing",
         "sound.horse-neigh-3": "Horse neigh",
         "sound.rooster": "Rooster",
@@ -200,6 +208,12 @@ window.__ModuleLoader__.load({
 .dsh-ns-select:not(:disabled):active,
 .dsh-ns-preview:not(:disabled):active {
   background: var(--dsw-alias-interactive-bg-active);
+}
+.dsh-ns-status {
+  margin-top: 4px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 18px;
 }
 .dsh-ns-error {
   margin-top: 6px;
@@ -373,14 +387,22 @@ window.__ModuleLoader__.load({
       );
     }
 
-    function NotificationSoundRow({ t, preferenceStore, updatePreference, previewSound }) {
+    function NotificationSoundRow({ t, preferenceStore, statusStore, updatePreference, previewSound }) {
       const preference = useSyncExternalStore(
         preferenceStore.subscribe,
         preferenceStore.getSnapshot,
         preferenceStore.getSnapshot,
       );
+      const lastOutcome = useSyncExternalStore(
+        statusStore.subscribe,
+        statusStore.getSnapshot,
+        statusStore.getSnapshot,
+      );
       const [busy, setBusy] = useState(false);
       const [error, setError] = useState("");
+      const statusText = lastOutcome.kind === "idle"
+        ? t("status.idle")
+        : t(`status.${lastOutcome.kind}`, { time: new Date(lastOutcome.at).toLocaleTimeString() });
 
       async function change(patch, previewKind) {
         setBusy(true);
@@ -407,6 +429,7 @@ window.__ModuleLoader__.load({
           h("div", { className: "dsh-ns-text" },
             h("div", { className: "dsh-ns-title", id: "dsh-ns-title" }, t("title")),
             h("div", { className: "dsh-ns-description", id: "dsh-ns-description" }, t("description")),
+            h("div", { className: "dsh-ns-status" }, statusText),
             error ? h("div", { className: "dsh-ns-error", id: "dsh-ns-error", role: "alert" }, error) : null,
           ),
           h("button", {
@@ -579,6 +602,19 @@ window.__ModuleLoader__.load({
 
           const sessionRecords = new Map();
           const pendingIds = new Set();
+          let lastOutcome = { kind: "idle", at: 0 };
+          const statusListeners = new Set();
+          const statusStore = {
+            getSnapshot: () => lastOutcome,
+            subscribe(listener) {
+              statusListeners.add(listener);
+              return () => statusListeners.delete(listener);
+            },
+          };
+          const reportOutcome = kind => {
+            lastOutcome = { kind, at: Date.now() };
+            for (const listener of statusListeners) listener();
+          };
           const disposeSessionRecord = record => {
             if (record.disposed) return;
             record.disposed = true;
@@ -607,8 +643,12 @@ window.__ModuleLoader__.load({
               const reasonKind = event.data?.reason?.kind;
               if (reasonKind === "completed" && record.visibleTurns.has(turn)) {
                 outcome = "completed";
-              } else if ((reasonKind === "error" || reasonKind === "aborted") && outcome === undefined) {
-                outcome = "issue";
+                if (allowPlay) reportOutcome("completed");
+              } else if (reasonKind === "error" || reasonKind === "aborted") {
+                if (outcome === undefined) outcome = "issue";
+                if (allowPlay) reportOutcome("issue");
+              } else if (allowPlay) {
+                reportOutcome("skipped");
               }
               record.visibleTurns.delete(turn);
             }
@@ -638,7 +678,7 @@ window.__ModuleLoader__.load({
               }
               const record = {
                 reference,
-                binding: reference.binding,
+                binding: undefined,
                 off: undefined,
                 disposed: false,
                 baselineSeen: false,
@@ -647,28 +687,40 @@ window.__ModuleLoader__.load({
               };
               sessionRecords.set(id, record);
               pendingIds.delete(id);
-              const binding = record.binding;
-              record.off = binding.eventSource.subscribe(() => {
-                const change = binding.eventSource.getSnapshot().change;
-                if (!record.baselineSeen) {
-                  if (change?.kind === "replace") {
-                    consumeSessionChange(record, change, false);
-                    record.baselineSeen = true;
-                    return;
+              const attach = binding => {
+                if (record.disposed || record.off !== undefined || !binding?.eventSource) return;
+                record.binding = binding;
+                record.off = binding.eventSource.subscribe(() => {
+                  const change = binding.eventSource.getSnapshot().change;
+                  if (!record.baselineSeen) {
+                    if (change?.kind === "replace") {
+                      consumeSessionChange(record, change, false);
+                      record.baselineSeen = true;
+                      return;
+                    }
+                    if (change?.kind === "append") record.baselineSeen = true;
                   }
-                  if (change?.kind === "append") record.baselineSeen = true;
+                  const outcome = consumeSessionChange(record, change, true);
+                  if (outcome && settingsReady && preference.enabled) {
+                    void (outcome === "completed" ? playCompleted() : playIssue());
+                  }
+                });
+                const initial = binding.eventSource.getSnapshot();
+                if (initial.entries.length > 0) {
+                  consumeSessionChange(record, { kind: "replace", entries: initial.entries }, false);
+                  record.baselineSeen = true;
                 }
-                const outcome = consumeSessionChange(record, change, true);
-                if (outcome && settingsReady && preference.enabled) {
-                  void (outcome === "completed" ? playCompleted() : playIssue());
-                }
-              });
-              const initial = binding.eventSource.getSnapshot();
-              if (initial.entries.length > 0) {
-                consumeSessionChange(record, { kind: "replace", entries: initial.entries }, false);
-                record.baselineSeen = true;
+              };
+              // The generation may not expose its binding yet; fall back to `ready`.
+              try {
+                attach(reference.binding);
+              } catch {
+                // Treated as not ready; the `ready` path below attaches instead.
               }
-              void Promise.resolve(reference.ready).catch(() => {
+              void Promise.resolve(reference.ready).then(binding => {
+                if (record.disposed || sessionRecords.get(id) !== record) return;
+                attach(binding);
+              }).catch(() => {
                 disposeSessionRecord(record);
                 if (sessionRecords.get(id) === record) sessionRecords.delete(id);
               });
@@ -682,7 +734,7 @@ window.__ModuleLoader__.load({
             id: "notification-sound",
             order: 12,
             locale: NS,
-            inject: () => ({ preferenceStore, updatePreference, previewSound }),
+            inject: () => ({ preferenceStore, statusStore, updatePreference, previewSound }),
           }, NotificationSoundRow));
           const offOverlay = ctx.slots.inject("shell.overlay", () => ctx.slots.register({
             name: "shell.overlay",
