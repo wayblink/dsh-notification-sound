@@ -78,12 +78,17 @@ async function harness({ AudioConstructor = MockAudio, formSnapshot, reentrantRe
 
   const listListeners = new Set()
   const rows = {
-    main: { id: 'main', retainedBy: { mainView: 1 } },
-    child: { id: 'child', retainedBy: { sidebar: 1 } },
+    main: { id: 'main', running: false, retainedBy: { mainView: 1 } },
+    child: { id: 'child', running: false, retainedBy: { sidebar: 1 } },
+    sub: { id: 'sub', running: false, origin: 'subagent', retainedBy: {} },
   }
   const list = {
     getSnapshot: () => ({ byId: rows }),
     subscribe(listener) { listListeners.add(listener); return () => listListeners.delete(listener) },
+  }
+  const setRunning = (id, running) => {
+    rows[id] = { ...rows[id], running }
+    for (const listener of listListeners) listener()
   }
 
   function binding(initialEntries = []) {
@@ -145,6 +150,7 @@ async function harness({ AudioConstructor = MockAudio, formSnapshot, reentrantRe
     registrations,
     bindings,
     released,
+    setRunning,
     get retainCalls() { return retainCalls },
     setEnabled(enabled) {
       snapshot = { ...snapshot, value: { ...snapshot.value, enabled } }
@@ -244,6 +250,33 @@ test('client runtime attaches through ready when the binding is not readable yet
   assert.equal(app.retainCalls, 1)
   app.bindings.main.emit(append(assistant(2, 3), turnEnd(2, 'completed', 4)))
   await new Promise(resolve => setImmediate(resolve))
+  assert.equal(totalPlays(), 1)
+  app.dispose()
+})
+
+test('any non-subagent conversation that finishes rings, not only the focused one', async () => {
+  const app = await harness()
+  app.setRunning('child', true)
+  assert.equal(totalPlays(), 0)
+  app.setRunning('child', false)
+  assert.equal(totalPlays(), 1)
+  app.dispose()
+})
+
+test('subagent conversations stay silent when they finish', async () => {
+  const app = await harness()
+  app.setRunning('sub', true)
+  app.setRunning('sub', false)
+  assert.equal(totalPlays(), 0)
+  app.dispose()
+})
+
+test('a precise subscription is not rung twice by the running fallback', async () => {
+  const app = await harness()
+  app.setRunning('main', true)
+  app.bindings.main.emit(append(assistant(9, 10), turnEnd(9, 'completed', 11)))
+  assert.equal(totalPlays(), 1)
+  app.setRunning('main', false)
   assert.equal(totalPlays(), 1)
   app.dispose()
 })

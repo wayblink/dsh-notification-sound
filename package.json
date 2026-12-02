@@ -2,7 +2,7 @@
   "name": "dsh-notification-sound",
   "version": "0.1.0",
   "private": true,
-  "description": "Play distinct sounds when a conversation completes, fails, or is cancelled.",
+  "description": "Play a sound when any DeepSeek Harness conversation finishes.",
   "type": "module",
   "license": "MIT",
   "main": "index.js",

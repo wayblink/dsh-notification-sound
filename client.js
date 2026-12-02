@@ -31,7 +31,7 @@ window.__ModuleLoader__.load({
     const DICTS = {
       zh: {
         title: "提示音",
-        description: "完成、报错或取消时播放提示音。",
+        description: "任何对话结束时播放提示音；子代理完成不响。",
         completionSoundLabel: "完成音效",
         issueSoundLabel: "异常音效",
         preview: "试听",
@@ -57,7 +57,7 @@ window.__ModuleLoader__.load({
       },
       en: {
         title: "Notification sounds",
-        description: "Play sounds when a conversation completes, fails, or is cancelled.",
+        description: "Play a sound when any conversation finishes; subagent completions stay silent.",
         completionSoundLabel: "Completion sound",
         issueSoundLabel: "Issue sound",
         preview: "Preview",
@@ -654,6 +654,31 @@ window.__ModuleLoader__.load({
             }
             return allowPlay ? outcome : undefined;
           };
+          /**
+           * Every non-subagent conversation that finishes rings, even when it is
+           * not the one on screen. Sessions with a precise turn/end subscription
+           * above are skipped here so one completion never rings twice.
+           */
+          const runningBySession = new Map();
+          const syncRunning = () => {
+            const list = ctx.sessions.list.getSnapshot();
+            const seen = new Set();
+            for (const row of Object.values(list.byId)) {
+              if (row?.origin === "subagent") continue;
+              const id = row?.id;
+              if (typeof id !== "string") continue;
+              seen.add(id);
+              const previous = runningBySession.get(id);
+              runningBySession.set(id, row.running === true);
+              if (previous !== true || row.running !== false) continue;
+              if (sessionRecords.has(id)) continue;
+              reportOutcome("completed");
+              if (settingsReady && preference.enabled) void playCompleted();
+            }
+            for (const id of runningBySession.keys()) {
+              if (!seen.has(id)) runningBySession.delete(id);
+            }
+          };
           const syncSessions = () => {
             const list = ctx.sessions.list.getSnapshot();
             const mainIds = new Set(
@@ -725,6 +750,7 @@ window.__ModuleLoader__.load({
                 if (sessionRecords.get(id) === record) sessionRecords.delete(id);
               });
             }
+            syncRunning();
           };
           const offSessions = ctx.sessions.list.subscribe(syncSessions);
           syncSessions();

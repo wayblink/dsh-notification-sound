@@ -27,12 +27,12 @@ The default completion sound is `abstract-sound4` (shown as â€œAbstract sound 1â
 
 ## When it plays
 
-The plugin watches the main-view Session's durable event stream:
+Every non-subagent conversation can ring, not only the one on screen:
 
-- `completed` with visible assistant text plays the completion sound;
-- `error` or `aborted` plays the issue sound, even if no assistant text was produced;
-- historical events loaded during the first baseline are not replayed;
-- later append/replace events are deduplicated by sequence number.
+- the focused Session uses precise events: `completed` with visible assistant text plays the completion sound, `error` / `aborted` plays the issue sound;
+- other Sessions, including ones left running after you switch away or switch applications, ring when their state goes from running to finished, playing the completion sound because the reason is not available there;
+- subagent finishes stay silent so delegated work does not interrupt you;
+- conversations that were already finished when the plugin loaded are not replayed, and one completion never rings twice.
 
 It intentionally stays silent for:
 
@@ -40,6 +40,8 @@ It intentionally stays silent for:
 - tool-call and tool-result steps;
 - subagent completions;
 - historical events loaded during reconnect or replay.
+
+Switching to another application keeps ringing as long as DSH is still running. If the application is fully suspended or quit, nothing plays.
 
 Browser autoplay policies require one pointer or keyboard interaction with the page before the first playback. The plugin warms the selected audio after that interaction and shows a one-time warning if automatic playback is blocked. Each open page owns its listener, so two pages showing the same Host Session may each play once.
 

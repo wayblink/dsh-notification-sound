@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Notification sounds",
-    "description": "Plays sounds when a conversation completes, fails, or is cancelled. Configure or preview them in Settings → General → Notification sounds."
+    "description": "Plays a sound when any conversation finishes, including ones left running after you switch away; subagent completions stay silent. Configure or preview it in Settings → General → Notification sounds."
   }
 }
