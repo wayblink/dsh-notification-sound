@@ -1,0 +1,4 @@
+- insert:
+    - id: notification-sound
+      name: 'dsh-notification-sound'
+      config: {}

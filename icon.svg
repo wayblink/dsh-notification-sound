@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
+  <defs>
+    <linearGradient id="dsh-ns-speaker" x1="7" y1="8" x2="7" y2="28" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2F6FED"/>
+      <stop offset="1" stop-color="#1D4ED8"/>
+    </linearGradient>
+  </defs>
+  <path d="M6 14h5l7-6v20l-7-6H6z" fill="url(#dsh-ns-speaker)"/>
+  <path d="M22 13.5a6 6 0 0 1 0 9M25 10.5a10 10 0 0 1 0 15" fill="none" stroke="#2F6FED" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="28.5" cy="27.5" r="5" fill="#16A34A"/>
+  <path d="m26.3 27.5 1.5 1.5 3-3.2" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
