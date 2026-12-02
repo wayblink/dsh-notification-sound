@@ -23,7 +23,7 @@ Open **Settings → General → Notification sounds**. The row provides:
 - an issue-sound selector shared by failures and cancellations;
 - a preview button for each sound.
 
-The default completion sound is `abstract-sound4` (shown as “Abstract sound 1”): it is short (about 1.08 seconds), has a soft attack, and leaves more peak headroom than the animal sounds. The default issue sound is the distinct, neutral `abstract-sound3` (shown as “Abstract sound 3”). The three abstract sounds are renumbered `abstract-sound4 → 1`, `abstract-sound1 → 2`, `abstract-sound3 → 3` because the original assets have no `abstract-sound2`. All nine WAV files are included in the plugin, so Dozo does not need to be installed or running.
+The default completion sound is `abstract-sound4` (shown as “Abstract sound 1”): it is short (about 1.08 seconds), has a soft attack, and leaves more peak headroom than the animal sounds. The default issue sound is the distinct, neutral `abstract-sound3` (shown as “Abstract sound 3”). The three abstract sounds are renumbered `abstract-sound4 → 1`, `abstract-sound1 → 2`, `abstract-sound3 → 3` because the original assets have no `abstract-sound2`. All nine WAV files ship with the plugin, so Dozo does not need to be installed or running. If a stored preference points at a sound that a later release removed, it falls back to the default instead of failing to load.
 
 ## When it plays
 

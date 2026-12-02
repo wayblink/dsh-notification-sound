@@ -22,7 +22,7 @@ DeepSeek Harness 插件：主会话完成、报错或取消时，播放不同的
 - 分别选择「完成音效」和「异常音效」；
 - 分别试听两类音效。
 
-完成音效默认 `abstract-sound4`（界面显示为「抽象音效 1」）：时长约 1.08 秒、起音柔和、峰值余量较大。异常音效默认 `abstract-sound3`（界面显示为「抽象音效 3」），与完成音效有明显区分。三个抽象音效按 `abstract-sound4 → 1`、`abstract-sound1 → 2`、`abstract-sound3 → 3` 重新编号，因为原始素材没有 `abstract-sound2`。9 个 WAV 全部随插件打包，不需要安装或运行 Dozo。
+完成音效默认 `abstract-sound4`（界面显示为「抽象音效 1」）：时长约 1.08 秒、起音柔和、峰值余量较大。异常音效默认 `abstract-sound3`（界面显示为「抽象音效 3」），与完成音效有明显区分。三个抽象音效按 `abstract-sound4 → 1`、`abstract-sound1 → 2`、`abstract-sound3 → 3` 重新编号，因为原始素材没有 `abstract-sound2`。9 个 WAV 全部随插件打包，不需要安装或运行 Dozo。如果保存的偏好指向后续版本已删除的音效，会自动回退到默认值，不会导致插件加载失败。
 
 ## 触发口径
 
