@@ -24,7 +24,6 @@ window.__ModuleLoader__.load({
       "horse-neigh-3",
       "rooster",
       "cow-mooing",
-      "duck-quack",
       "rubber-duck",
     ];
     const DEFAULT_PREFERENCE = { enabled: true, soundId: "abstract-sound4", issueSoundId: "abstract-sound3" };
@@ -52,7 +51,6 @@ window.__ModuleLoader__.load({
         "sound.phone-vibration": "手机振动",
         "sound.drum-hit": "鼓点",
         "sound.abstract-sound1": "抽象音效 2",
-        "sound.duck-quack": "鸭叫",
         "sound.rubber-duck": "橡皮鸭",
         "sound.abstract-sound3": "抽象音效 3",
         "sound.abstract-sound4": "抽象音效 1",
@@ -79,7 +77,6 @@ window.__ModuleLoader__.load({
         "sound.phone-vibration": "Phone vibration",
         "sound.drum-hit": "Drum hit",
         "sound.abstract-sound1": "Abstract sound 2",
-        "sound.duck-quack": "Duck quack",
         "sound.rubber-duck": "Rubber duck",
         "sound.abstract-sound3": "Abstract sound 3",
         "sound.abstract-sound4": "Abstract sound 1",

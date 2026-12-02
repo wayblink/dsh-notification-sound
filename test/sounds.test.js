@@ -21,7 +21,6 @@ test('ships the nine Dozo sound ids with abstract-sound4 as the default', () => 
     'horse-neigh-3',
     'rooster',
     'cow-mooing',
-    'duck-quack',
     'rubber-duck',
   ])
   assert.equal(DEFAULT_NOTIFICATION_SOUND_PREFERENCE.enabled, true)

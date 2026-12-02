@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 
 import z from '@deepseek-ai/schemastery'
 
-import { SOUND_IDS, soundAssetPath } from './lib/sounds.js'
+import { soundAssetPath } from './lib/sounds.js'
 
 export const ROUTE_BASE = '/dsh-notification-sound'
 export const SETTINGS_ENTRY_ID = 'notification-sound'
@@ -11,8 +11,11 @@ export const inject = ['webServer']
 
 export const Config = z.object({
   enabled: z.boolean().default(true).volatile(),
-  soundId: z.union([...SOUND_IDS]).default('abstract-sound4').volatile(),
-  issueSoundId: z.union([...SOUND_IDS]).default('abstract-sound3').volatile(),
+  // Plain strings on purpose: a profile may still hold an id removed in a later
+  // release, and an enum here would refuse to activate the whole plugin. The
+  // client normalises unknown ids back to the defaults.
+  soundId: z.string().default('abstract-sound4').volatile(),
+  issueSoundId: z.string().default('abstract-sound3').volatile(),
 })
 
 export function apply(ctx) {
