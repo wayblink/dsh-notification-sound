@@ -23,9 +23,9 @@ class MockAudio {
 test('primes, warms, and reuses packaged audio elements', async () => {
   MockAudio.instances = []
   const audio = createNotificationAudio({ AudioConstructor: MockAudio })
-  assert.equal(audio.prime(), 9)
-  assert.equal(audio.prime(), 9)
-  assert.equal(MockAudio.instances.length, 9)
+  assert.equal(audio.prime(), 10)
+  assert.equal(audio.prime(), 10)
+  assert.equal(MockAudio.instances.length, 10)
   assert.equal(await audio.warm('rooster'), true)
   assert.equal(await audio.play('rooster'), true)
   assert.equal(await audio.play('rooster'), true)
